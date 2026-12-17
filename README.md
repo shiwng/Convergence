@@ -122,3 +122,18 @@ With uniform independent draws and no checksum, $L=2048$ and $k=15$ give 165 bit
 *Figure 4. Recovery does not require the tree. The vault key, not the Collatz graph, protects the data.*
 
 **Design only.** Prototype with dummy words. On a failed trace or insufficient leaves, retry within a fixed budget or use a known visual fixture. Do not block recovery on the trace.
+
+## 6. Orbit atlas
+
+![One orbit in binary and ternary, with the next rule per row](diagrams/orbit-numerals.svg)
+
+*Figure 5. The first 32 values from $n=9{,}332{,}128$. The digits change with the base; the orbit does not.*
+
+$$
+x_i=\sum_j b_{i,j}2^j=\sum_j d_{i,j}3^j,\qquad
+b_{i,j}\in\{0,1\},\quad d_{i,j}\in\{0,1,2\}.
+$$
+
+![Stopping time for every starting value from 1 to 10,000](diagrams/stopping-times.svg)
+
+*Figure 6. Each dot is one start. The maximum in this finite range is 261 ordinary steps, first attained at $n=6,171$. Neither figure proves convergence for every positive integer.*
