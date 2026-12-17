@@ -1,61 +1,120 @@
 # Convergence
+### Collatz path geometry and a recovery interface for a desktop vault
 
-Convergence is a planned downloadable desktop vault with a Collatz tree for recovery setup. The tree sets the number of words, at least 15. A separate cryptographic random generator picks every word. The tree supplies no key material.
+**Research note · December 2026 · Design only**
 
-**Status: design and research. No app, browser extension, or audited cryptographic implementation is available yet.**
+**Abstract.** We compare four features of Collatz trajectories across 90,000 five-digit starts. Exact variance over five values has one collision in that range; the value at step 20 is shared by 77,217 starts. Convergence uses this geometry to draw a recovery tree. Its leaf count sets the number of words (at least 15). A separate cryptographic random number generator picks every word.
 
-## How recovery setup works
+**Keywords:** Collatz map · reverse tree · parity word · stopping time · population variance · recovery phrase
 
-1. **Trace.** Pick a visual seed above 1,000,000. Iterate the ordinary Collatz map with a step budget. If the orbit hits 1, choose a random cut before that hit. On timeout or a detected cycle, retry within a fixed budget or use a known visual fixture. No claim that every orbit terminates.
-2. **Branch.** Root a bounded reverse tree at the cut value. In the design, one counted branch means one displayed terminal leaf. Choose how to prune or expand the view so the final leaf count meets the 15-word minimum. Layouts with 50 or 100 leaves are possible design options. A tree with 20 counted leaves requests 20 words.
-3. **Disconnect.** Send only the count to the recovery generator. Draw words independently and uniformly from a fixed, versioned list using the operating system's cryptographically secure random number generator. Keep order. Allow repeats. Do not seed this generator with the number, the cut, or the tree.
-4. **Recover.** Restore with the ordered phrase alone. No original tree, timestamp, or network call required. Keep the words out of logs, analytics, and screenshots where the platform allows. The phrase recovers access to a vault key; a reviewed authenticated-encryption implementation encrypts the vault.
+---
 
-This uses the wallet mnemonic principle: start with secure randomness and represent it in words. It does not use Bitcoin's mnemonic format or require Bitcoin's word counts. More independently generated words increase the search space, but also make transcription and recovery harder.
+## 1. Definitions
 
-## The Collatz math
+$$
+C(n)=\begin{cases}
+n/2 & n\ \mathrm{even},\\
+3n+1 & n\ \mathrm{odd}.
+\end{cases}\qquad x_i=C^i(n) \tag{1}
+$$
 
-### Map, orbit, stopping time
+| Object | Definition |
+| :--- | :--- |
+| Orbit | The ordered values $x_0,x_1,\ldots$, with $x_0=n$. |
+| Total stopping time $\tau$ | The first index $i$ with $x_i=1$, if it exists. |
+| Peak | The largest value through the first hit of 1. |
+| Cut $W_{k,w}(n)$ | The $w$ consecutive values starting at offset $k$. |
+| Reverse edge | A line from $y$ to a positive predecessor $z$ with $C(z)=y$. |
 
-For a positive integer $n$, the ordinary map $C$ sends even $n$ to $n/2$ and odd $n$ to $3n+1$. The orbit is $x_i=C^i(n)$ with $x_0=n$. The total stopping time is $\tau(n)=\min\{i:x_i=1\}$ if such an index exists. The peak is the maximum value before and including that first hit. If iteration continues, $1\to4\to2\to1$. Positive integers do not reach zero.
+All positive values remain positive. If iteration continues through 1, it cycles $1\to4\to2\to1$. Universal arrival at 1 is open. [1, 2]
 
-The conjecture says every positive integer hits 1. [Lagarias](https://arxiv.org/abs/2111.02635) surveys the problem. [Tao](https://arxiv.org/abs/1909.03562) proves almost-all descent in logarithmic density with a bound that grows arbitrarily slowly. It does not settle universal convergence.
+## 2. Worked example
 
-### Reverse tree, cuts, and merges
+$$
+24\to12\to6\to3\to10\to5\to\boxed{16}\to8\to4\to2\to1
+$$
 
-In the forward functional graph, every value has one successor. In the reverse graph, a positive node $y$ always has the predecessor $2y$. It also has the odd predecessor $(y-1)/3$ precisely when $y\equiv4\pmod6$. Grow the display from those edges and exclude revisits, including the $1$–$4$–$2$ cycle. This is a bounded tree view of the graph. Its leaf count describes the display, not an intrinsic property of an integer.
+The cut $W_{6,3}(24)=(16,8,4)$ is the same as $W_{0,3}(16)$. Once two paths meet, their tails agree. A cut that includes its first value contains enough information to compute the rest of that cut.
 
-A width-$w$ cut at offset $k$ is $(x_k,\ldots,x_{k+w-1})$. For a full raw window at a fixed offset, two windows agree exactly when their first values agree: the first entry is included, and the map fixes the rest. For example, 24 reaches 16 after six steps and then shares 16's entire tail. More steps after a merge cannot recover the lost history. See [Applegate and Lagarias on reverse trees](https://websites.umich.edu/lagarias/doc/3x%2B1trees.pdf); they use a shortcut map, so their tree depths are not ordinary step counts.
+~~~text
+16                     cut root
+├── 32                 even predecessor
+│   └── 64             displayed leaf
+└── 5                  odd predecessor
+    └── 10             displayed leaf
+~~~
 
-### Parity words, residues, and graph labels
+*Figure 1. A two-level reverse tree rooted at 16. Read edges upward to follow the forward rule. This small figure illustrates the math, not a valid recovery layout.*
 
-The shortcut map $T$ halves even inputs and sends odd inputs to $(3n+1)/2$. For this map, the first $j$ parity bits determine the starting residue modulo $2^j$ and vice versa. For a fixed parity word $b$ with $s$ odd steps, the iterate is affine: $T^j(n)=(3^s n+c_b)/2^j$, with $c_b$ fixed by the word. The result concerns a prefix starting at the seed. It does not make an arbitrary interior cut or summary uniquely reversible. [Rozier](https://arxiv.org/abs/1805.00133) covers the 2-adic parity encoding. [Laarhoven and de Weger](https://arxiv.org/abs/1209.3495) relate finite modular Collatz graphs to De Bruijn graphs. The main point for this app: the labeled graph and its shape are mathematical objects, not sources of secret randomness.
+Every reverse node $y$ has predecessor $2y$. It also has predecessor $(y-1)/3$ when $y\equiv4\pmod6$. The app counts one displayed terminal leaf as one branch. It excludes revisits and bounds the expansion. [3]
 
-### Variance and collisions
+## 3. Results
 
-For a width-$w$ window, population variance is $V=\frac1w\sum_i(x_i-\bar{x})^2$. The five-value windows $[16,8,4,2,1]$ and $[20,10,5,16,8]$ both have exact variance $744/25$. Different paths can share the same statistic.
+**Method.** Enumerate starts from 10,000 through 99,999. Use the ordinary map except for the parity row, which uses the shortcut map $T$: halve even inputs and send odd inputs to $(3n+1)/2$. For fixed-offset features, continue through the cycle if needed. A repeated bucket counts every seed with a feature shared by another seed.
 
-Our finite experiment used all 90,000 starts from 10,000 through 99,999. A repeated bucket counts every start whose feature matched another start.
+| Feature | Distinct results | Seeds in repeated buckets |
+| :--- | ---: | ---: |
+| Ordinary value after 20 steps | 27,210 | 77,217 |
+| Exact variance of the first five values | 89,999 | 2 |
+| Pair: total stopping time and peak | 78,748 | 17,222 |
+| First 16 shortcut parity bits | 65,536 | 48,928 |
 
-| Feature | Distinct values | Starts in repeated buckets |
-| --- | ---: | ---: |
-| Ordinary value after 20 transitions | 27,210 | 77,217 |
-| Exact population variance of the first five values | 89,999 | 2 |
-| Pair of stopping time and peak | 78,748 | 17,222 |
-| First 16 accelerated parity bits | 65,536 | 48,928 |
+$$
+V=\frac{1}{w}\sum_{i=0}^{w-1}(x_i-\bar{x})^2 \tag{2}
+$$
 
-The first-five statistic is almost unique in this range, yet it has infinitely many collisions. The local derivation splits the first four transitions into eight parity words. For each word, $6400V$ is a quadratic in the entry value. Strict monotonicity within each word and a congruence modulo 4 bound a variance bucket to at most six distinct positive entry values. Comparing two words produces a quadratic Diophantine equation. One pair of words yields the Pell-type equation $X^2-186Y^2=-455$ and an infinite family of solutions. The derivation gives $\Theta(\log N)$ equal-variance pairs up to $N$ for this exact, unhalted first-five statistic. It makes no claim about rounded or normalized variance, and says nothing about cryptographic hardness.
+**Exact collision.** The windows $(16,8,4,2,1)$ and $(20,10,5,16,8)$ both have $V=744/25$. Within the five-digit sample, the only pair is 10,378 and 12,176.
 
-## Security boundary
+<details>
+<summary>Proof notes: parity, variance, and collision growth</summary>
 
-A count of $k$ independent uniform draws from a list of $L$ words gives $L^k$ possible ordered phrases, or $k\log_2 L$ bits of entropy, conditioned on knowing the count. This expression assumes no checksum constraints, no leaked words, and a sound generator. For example, 15 independent draws from a list of 2,048 give 165 bits before any format constraints. That is a count of possible phrases, not an end-to-end vault security claim.
+For the shortcut map, a length-$j$ parity prefix determines the starting residue modulo $2^j$. If the prefix has $s$ odd steps, then $T^j(n)=(3^sn+c_b)/2^j$ for a constant $c_b$ fixed by the parity word $b$. This is a statement about prefixes, not arbitrary hidden parts of a path. [4, 5]
 
-Use a separate, securely generated vault key and a reviewed way to wrap it for recovery. Authenticated encryption protects vault data. Theft of the phrase, compromised devices, bad backups, and unsafe autofill still matter. [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki) is a reference for mnemonic encoding, and [NIST SP 800-38D](https://csrc.nist.gov/pubs/sp/800/38/d/final) covers GCM authenticated encryption. Collatz-based proposals such as [Collatz Hash/CWP-1](https://opencryptology.org/2025/1606) are research references, not primitives selected for this vault.
+For exact first-five variance under the ordinary map, the first four parities give eight possible words. Each word makes $6400V$ a strictly increasing quadratic in the window's entry value. A congruence modulo 4 restricts how many words can yield the same $V$, giving at most six distinct positive entries per exact variance. This is a bound on entry values; many seeds can already have merged into those entries.
 
-## App milestones
+Comparing different words gives quadratic Diophantine equations. A spacing argument on dyadic bands bounds collisions by $O(\log N)$, and one Pell-type equation, $X^2-186Y^2=-455$, supplies $\Omega(\log N)$ via a fixed unit. Thus the local derivation yields $\Theta(\log N)$ unordered collision pairs among positive entries up to $N$ for this exact statistic. It does not cover rounded or normalized variance.
 
-- Build the desktop tree view with keyboard navigation, a numbered list view, and a scrollable layout for large trees.
-- Test cut bounds, cycle handling, count-only handoff, repeated words, and phrase-only restore with dummy data.
-- Review vault storage and recovery before accepting real credentials. Explore passkeys and explicit, origin-aware autofill as separate work. A browser companion cannot see unrelated remote sign-ins.
+</details>
 
-The source papers and working notes remain local. This repository contains the design README.
+*Table 1 is a finite experiment. Near-uniqueness early in an orbit is not evidence of secrecy.*
+
+## 4. Proposed recovery protocol
+
+~~~text
+Visual seed > 1,000,000
+        │ trace within a step budget, choose a random cut
+        ▼
+Bounded reverse tree
+        │ send leaf count k only; require k ≥ 15
+        ║ separation between the tree and the generator
+        ▼
+OS cryptographic RNG ──► k independently sampled words
+~~~ 
+
+*Figure 2. Only the count crosses from the tree into phrase generation. No seed, cut, parity, or graph data chooses a word.*
+
+- **Generation.** Use a fixed, versioned word list. Preserve order and allow repeats. A 20-leaf view requests 20 words. Larger trees, such as 50 or 100 leaves, are layout options.
+- **Recovery.** The phrase works without the original tree. It restores access to a separate vault key. Use reviewed authenticated encryption for vault data. [6, 7]
+- **Failure handling.** If the trace exceeds its budget or revisits a value before hitting 1, retry within a fixed limit or use a known visual fixture. Never block secret recovery on a successful trace.
+
+$$
+\text{ordered phrases}=L^k,\qquad H=k\log_2 L \tag{3}
+$$
+
+Here $L$ is the list size and $k$ is the public word count. This assumes uniform independent draws, no checksum constraints, and no leaked words. Fifteen draws from 2,048 words give 165 bits under those assumptions. This uses the wallet principle of encoding randomness in words, not a Bitcoin recovery format or a claim that the vault cannot be compromised.
+
+## 5. App scope
+
+The planned downloadable app will show the tree beside a numbered, keyboard-accessible word view. Prototype with dummy words first. Test phrase-only restore, failed traces, and the count-only boundary before handling real credentials. Passkeys and origin-checked autofill are later work. No app or audited vault is available yet.
+
+## References
+
+1. [Lagarias, The 3x + 1 Problem: An Overview](https://arxiv.org/abs/2111.02635).
+2. [Tao, Almost all orbits of the Collatz map attain almost bounded values](https://arxiv.org/abs/1909.03562).
+3. [Applegate and Lagarias, On the Distribution of 3x + 1 Trees](https://websites.umich.edu/lagarias/doc/3x%2B1trees.pdf). Uses the shortcut map.
+4. [Rozier, Parity sequences of the 3x + 1 map](https://arxiv.org/abs/1805.00133).
+5. [Laarhoven and de Weger, The Collatz conjecture and De Bruijn graphs](https://arxiv.org/abs/1209.3495).
+6. [BIP-39: Mnemonic code for generating deterministic keys](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki).
+7. [NIST SP 800-38D: Galois/Counter Mode](https://csrc.nist.gov/pubs/sp/800/38/d/final).
+
+Research notes and source papers remain local.
