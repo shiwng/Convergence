@@ -39,17 +39,30 @@ $$
 24\to12\to6\to3\to10\to5\to\boxed{16}\to8\to4\to2\to1
 $$
 
+```mermaid
+xychart-beta
+    title "Orbit of 24: cut at steps 6–8"
+    x-axis "Step i" [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    y-axis "Orbit value x_i" 0 --> 24
+    line [24, 12, 6, 3, 10, 5, 16, 8, 4, 2, 1]
+```
+
 The cut $W_{6,3}(24)=(16,8,4)$ is the same as $W_{0,3}(16)$. Once two paths meet, their tails agree. A cut that includes its first value contains enough information to compute the rest of that cut.
 
-~~~text
-16                     cut root
-├── 32                 even predecessor
-│   └── 64             displayed leaf
-└── 5                  odd predecessor
-    └── 10             displayed leaf
-~~~
+```mermaid
+flowchart TD
+    r["16 · cut root"]
+    r -->|even predecessor| p["32"]
+    r -->|odd predecessor| q["5"]
+    p --> a["64 · leaf"]
+    q --> b["10 · leaf"]
+    classDef root fill:#ede9fe,stroke:#7950ce,color:#23124a
+    classDef leaf fill:#d9f5ee,stroke:#288773,color:#133c30
+    class r root
+    class a,b leaf
+```
 
-*Figure 1. A two-level reverse tree rooted at 16. Read edges upward to follow the forward rule. This small figure illustrates the math, not a valid recovery layout.*
+*Figure 2. Read arrows backward for the ordinary Collatz map. Two leaves are shown for illustration; a recovery layout requires at least 15.*
 
 $$
 C^{-1}(\{y\})=
@@ -59,7 +72,7 @@ C^{-1}(\{y\})=
 \end{cases}
 $$
 
-The even predecessor always exists. The odd predecessor exists only in the first case. The proposed app bounds the expansion, excludes revisits, and counts terminal leaves rather than edges. [3]
+Bound expansion depth and exclude revisits. Count terminal leaves, not edges. [3]
 
 ## 3. Orbit variance and collisions
 
@@ -80,6 +93,9 @@ $$
 
 **Five-digit sample.** The only first-five variance collision in this sample is between 10,378 and 12,176.
 
+<details>
+<summary>Sample method and full results</summary>
+
 **Method.** Enumerate starts from 10,000 through 99,999. Use the ordinary map except for the parity row, which uses the shortcut map $T$: halve even inputs and send odd inputs to $(3n+1)/2$. For fixed-offset features, continue through the cycle if needed. A repeated bucket counts every seed with a feature shared by another seed.
 
 | Feature | Distinct results | Seeds in repeated buckets |
@@ -88,6 +104,8 @@ $$
 | Exact variance of the first five values | 89,999 | 2 |
 | Pair: total stopping time and peak | 78,748 | 17,222 |
 | First 16 shortcut parity bits | 65,536 | 48,928 |
+
+</details>
 
 <details>
 <summary>Proof notes: parity, variance, and collision growth</summary>
@@ -100,36 +118,54 @@ Comparing different words gives quadratic Diophantine equations. A spacing argum
 
 </details>
 
-*Table 1 is a finite experiment. Near-uniqueness early in an orbit is not evidence of secrecy.*
+*Near-uniqueness in this finite sample is not evidence of secrecy.*
 
 ## 4. Recovery phrase entropy
 
-~~~text
-Visual seed > 1,000,000
-        │ trace within a step budget, choose a random cut
-        ▼
-Bounded reverse tree
-        │ send leaf count k only; require k ≥ 15
-        ║ separation between the tree and the generator
-        ▼
-OS cryptographic RNG ──► k independently sampled words
-~~~ 
+```mermaid
+flowchart TD
+    subgraph visual["01 · Public visual pipeline"]
+        n["Random visual seed n > 1,000,000"]
+        o["Trace the orbit · stop at 1 or the step budget"]
+        c["Choose a random cut · W(k,w)"]
+        t["Reverse-expand from the first cut value"]
+        l["Count terminal leaves · k ≥ 15"]
+        n --> o --> c --> t --> l
+    end
+    subgraph secret["02 · Separate recovery pipeline"]
+        g["OS cryptographic RNG · choose each word independently"]
+        p["Ordered recovery phrase · k words"]
+        g --> p
+    end
+    l -->|public word count only| g
+    classDef gate fill:#ede9fe,stroke:#7950ce,color:#23124a
+    classDef recovery fill:#d9f5ee,stroke:#288773,color:#133c30
+    class l gate
+    class g,p recovery
+```
 
-*Figure 2. Only the count crosses from the tree into phrase generation. No seed, cut, parity, or graph data chooses a word.*
-
-- **Generation.** Use a fixed, versioned word list. Preserve order and allow repeats. A 20-leaf view requests 20 words. Larger trees, such as 50 or 100 leaves, are layout options.
-- **Recovery.** The phrase works without the original tree. It restores access to a separate vault key. Use reviewed authenticated encryption for vault data. [6, 7]
-- **Failure handling.** If the trace exceeds its budget or revisits a value before hitting 1, retry within a fixed limit or use a known visual fixture. Never block secret recovery on a successful trace.
+*Figure 3. The tree chooses how many words, not which words. The visual seed, orbit, and cut never enter the word generator.*
 
 $$
 \text{ordered phrases}=L^k,\qquad H=k\log_2 L \tag{3}
 $$
 
-Here $L$ is the list size and $k$ is the public word count. This assumes uniform independent draws, no checksum constraints, and no leaked words. Fifteen draws from 2,048 words give 165 bits under those assumptions. This uses the wallet principle of encoding randomness in words, not a Bitcoin recovery format or a claim that the vault cannot be compromised.
+With uniform independent draws and no checksum, $L=2048$ and $k=15$ give 165 bits. This is not a BIP-39 phrase. [6]
 
 ## 5. Proposed desktop app
 
-The planned downloadable app will show the tree beside a numbered, keyboard-accessible word view. Prototype with dummy words first. Test phrase-only restore, failed traces, and the count-only boundary before handling real credentials. Passkeys and origin-checked autofill are later work. No app or audited vault is available yet.
+```mermaid
+flowchart LR
+    a["Recovery phrase"] -->|restore access| b["Vault key"]
+    b -->|authenticated encryption| d["Encrypted vault"]
+    c["Vault data"] -->|plaintext input| d
+    classDef key fill:#ede9fe,stroke:#7950ce,color:#23124a
+    class b key
+```
+
+*Figure 4. Recovery does not require the tree. The vault key, not the Collatz graph, protects the data.* [7]
+
+**Design only.** Prototype with dummy words. On a failed trace or insufficient leaves, retry within a fixed budget or use a known visual fixture. Do not block recovery on the trace.
 
 ## References
 
