@@ -39,26 +39,11 @@ $$
 24\to12\to6\to3\to10\to5\to\boxed{16}\to8\to4\to2\to1
 $$
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryTextColor": "#111111", "primaryBorderColor": "#111111", "lineColor": "#111111", "secondaryColor": "#f1f1f1", "tertiaryColor": "#ffffff", "mainBkg": "#ffffff", "textColor": "#111111", "clusterBkg": "#f5f5f5", "clusterBorder": "#555555", "edgeLabelBackground": "#ffffff", "background": "#ffffff", "xyChart": {"backgroundColor": "#ffffff", "titleColor": "#111111", "plotColorPalette": "#111111", "xAxisLabelColor": "#111111", "xAxisTitleColor": "#111111", "xAxisTickColor": "#111111", "xAxisLineColor": "#111111", "yAxisLabelColor": "#111111", "yAxisTitleColor": "#111111", "yAxisTickColor": "#111111", "yAxisLineColor": "#111111"}}, "themeCSS": "svg { background-color: #ffffff; }"}}%%
-xychart-beta
-    title "Orbit of 24: cut at steps 6–8"
-    x-axis "Step i"
-    y-axis "Orbit value x_i" 0 --> 24
-    line
-```
+![Orbit of 24 with steps 6–8 marked](diagrams/orbit.svg)
 
 The cut $W_{6,3}(24)=(16,8,4)$ is the same as $W_{0,3}(16)$. Once two paths meet, their tails agree. A cut that includes its first value contains enough information to compute the rest of that cut.
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryTextColor": "#111111", "primaryBorderColor": "#111111", "lineColor": "#111111", "secondaryColor": "#f1f1f1", "tertiaryColor": "#ffffff", "mainBkg": "#ffffff", "textColor": "#111111", "clusterBkg": "#f5f5f5", "clusterBorder": "#555555", "edgeLabelBackground": "#ffffff", "background": "#ffffff"}, "themeCSS": "svg { background-color: #ffffff; }"}}%%
-flowchart TD
-    r["16 · cut root"]
-    r -->|even predecessor| p["32"]
-    r -->|odd predecessor| q["5"]
-    p --> a["64 · leaf"]
-    q --> b["10 · leaf"]
-```
+![Reverse Collatz tree rooted at 16](diagrams/reverse-tree.svg)
 
 *Figure 2. Read arrows backward for the ordinary Collatz map. Two leaves are shown for illustration; a recovery layout requires at least 15.*
 
@@ -120,24 +105,7 @@ Comparing different words gives quadratic Diophantine equations. A spacing argum
 
 ## 4. Recovery phrase entropy
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryTextColor": "#111111", "primaryBorderColor": "#111111", "lineColor": "#111111", "secondaryColor": "#f1f1f1", "tertiaryColor": "#ffffff", "mainBkg": "#ffffff", "textColor": "#111111", "clusterBkg": "#f5f5f5", "clusterBorder": "#555555", "edgeLabelBackground": "#ffffff", "background": "#ffffff"}, "themeCSS": "svg { background-color: #ffffff; }"}}%%
-flowchart TD
-    subgraph visual["01 · Public visual pipeline"]
-        n["Random visual seed n > 1,000,000"]
-        o["Trace the orbit · stop at 1 or the step budget"]
-        c["Choose a random cut · W(k,w)"]
-        t["Reverse-expand from the first cut value"]
-        l["Count terminal leaves · k ≥ 15"]
-        n --> o --> c --> t --> l
-    end
-    subgraph secret["02 · Separate recovery pipeline"]
-        g["OS cryptographic RNG · choose each word independently"]
-        p["Ordered recovery phrase · k words"]
-        g --> p
-    end
-    l -->|public word count only| g
-```
+![Only the leaf count crosses into recovery phrase generation](diagrams/recovery-flow.svg)
 
 *Figure 3. The tree chooses how many words, not which words. The visual seed, orbit, and cut never enter the word generator.*
 
@@ -149,13 +117,7 @@ With uniform independent draws and no checksum, $L=2048$ and $k=15$ give 165 bit
 
 ## 5. Proposed desktop app
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryTextColor": "#111111", "primaryBorderColor": "#111111", "lineColor": "#111111", "secondaryColor": "#f1f1f1", "tertiaryColor": "#ffffff", "mainBkg": "#ffffff", "textColor": "#111111", "clusterBkg": "#f5f5f5", "clusterBorder": "#555555", "edgeLabelBackground": "#ffffff", "background": "#ffffff"}, "themeCSS": "svg { background-color: #ffffff; }"}}%%
-flowchart LR
-    a["Recovery phrase"] -->|restore access| b["Vault key"]
-    b -->|authenticated encryption| d["Encrypted vault"]
-    c["Vault data"] -->|plaintext input| d
-```
+![The phrase restores the vault key, which encrypts vault data](diagrams/vault.svg)
 
 *Figure 4. Recovery does not require the tree. The vault key, not the Collatz graph, protects the data.*
 
