@@ -1,7 +1,7 @@
 # Convergence
 ### Collatz path geometry and a recovery interface for a desktop vault
 
-**Research note · December 2026 · Design only**
+**Independent research by the repository owner · December 2026 · Design only**
 
 **Abstract.** We compare four features of Collatz trajectories across 90,000 five-digit starts. Exact variance over five values has one collision in that range; the value at step 20 is shared by 77,217 starts. Convergence uses this geometry to draw a recovery tree. Its leaf count sets the number of words (at least 15). A separate cryptographic random number generator picks every word.
 
@@ -25,7 +25,7 @@ $$
 P(n)=\max_{0\le i\le \tau(n)} C^i(n)
 $$
 
-Here $\inf\varnothing=+\infty$, and the peak $P(n)$ is defined for finite $\tau(n)$. The Collatz conjecture says $\tau(n)<\infty$ for every positive integer $n$. Positive paths never hit zero; beyond the first hit of 1, the orbit cycles $1\to4\to2\to1$. [1, 2]
+Here $\inf\varnothing=+\infty$, and the peak $P(n)$ is defined for finite $\tau(n)$. The Collatz conjecture says $\tau(n)<\infty$ for every positive integer $n$. Positive paths never hit zero; beyond the first hit of 1, the orbit cycles $1\to4\to2\to1$.
 
 ## 2. Orbit cuts and reverse trees
 
@@ -40,26 +40,24 @@ $$
 $$
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryTextColor": "#111111", "primaryBorderColor": "#111111", "lineColor": "#111111", "secondaryColor": "#f1f1f1", "tertiaryColor": "#ffffff", "mainBkg": "#ffffff", "textColor": "#111111", "clusterBkg": "#f5f5f5", "clusterBorder": "#555555", "edgeLabelBackground": "#ffffff", "background": "#ffffff", "xyChart": {"backgroundColor": "#ffffff", "titleColor": "#111111", "plotColorPalette": "#111111", "xAxisLabelColor": "#111111", "xAxisTitleColor": "#111111", "xAxisTickColor": "#111111", "xAxisLineColor": "#111111", "yAxisLabelColor": "#111111", "yAxisTitleColor": "#111111", "yAxisTickColor": "#111111", "yAxisLineColor": "#111111"}}, "themeCSS": "svg { background-color: #ffffff; }"}}%%
 xychart-beta
     title "Orbit of 24: cut at steps 6–8"
-    x-axis "Step i" [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    x-axis "Step i"
     y-axis "Orbit value x_i" 0 --> 24
-    line [24, 12, 6, 3, 10, 5, 16, 8, 4, 2, 1]
+    line
 ```
 
 The cut $W_{6,3}(24)=(16,8,4)$ is the same as $W_{0,3}(16)$. Once two paths meet, their tails agree. A cut that includes its first value contains enough information to compute the rest of that cut.
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryTextColor": "#111111", "primaryBorderColor": "#111111", "lineColor": "#111111", "secondaryColor": "#f1f1f1", "tertiaryColor": "#ffffff", "mainBkg": "#ffffff", "textColor": "#111111", "clusterBkg": "#f5f5f5", "clusterBorder": "#555555", "edgeLabelBackground": "#ffffff", "background": "#ffffff"}, "themeCSS": "svg { background-color: #ffffff; }"}}%%
 flowchart TD
     r["16 · cut root"]
     r -->|even predecessor| p["32"]
     r -->|odd predecessor| q["5"]
     p --> a["64 · leaf"]
     q --> b["10 · leaf"]
-    classDef root fill:#ede9fe,stroke:#7950ce,color:#23124a
-    classDef leaf fill:#d9f5ee,stroke:#288773,color:#133c30
-    class r root
-    class a,b leaf
 ```
 
 *Figure 2. Read arrows backward for the ordinary Collatz map. Two leaves are shown for illustration; a recovery layout requires at least 15.*
@@ -72,7 +70,7 @@ C^{-1}(\{y\})=
 \end{cases}
 $$
 
-Bound expansion depth and exclude revisits. Count terminal leaves, not edges. [3]
+Bound expansion depth and exclude revisits. Count terminal leaves, not edges.
 
 ## 3. Orbit variance and collisions
 
@@ -110,7 +108,7 @@ $$
 <details>
 <summary>Proof notes: parity, variance, and collision growth</summary>
 
-For the shortcut map, a length-$j$ parity prefix determines the starting residue modulo $2^j$. If the prefix has $s$ odd steps, then $T^j(n)=(3^sn+c_b)/2^j$ for a constant $c_b$ fixed by the parity word $b$. This is a statement about prefixes, not arbitrary hidden parts of a path. [4, 5]
+For the shortcut map, a length-$j$ parity prefix determines the starting residue modulo $2^j$. If the prefix has $s$ odd steps, then $T^j(n)=(3^sn+c_b)/2^j$ for a constant $c_b$ fixed by the parity word $b$. This is a statement about prefixes, not arbitrary hidden parts of a path.
 
 For exact first-five variance under the ordinary map, the first four parities give eight possible words. Each word makes $6400V$ a strictly increasing quadratic in the window's entry value. A congruence modulo 4 restricts how many words can yield the same $V$, giving at most six distinct positive entries per exact variance. This is a bound on entry values; many seeds can already have merged into those entries.
 
@@ -123,6 +121,7 @@ Comparing different words gives quadratic Diophantine equations. A spacing argum
 ## 4. Recovery phrase entropy
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryTextColor": "#111111", "primaryBorderColor": "#111111", "lineColor": "#111111", "secondaryColor": "#f1f1f1", "tertiaryColor": "#ffffff", "mainBkg": "#ffffff", "textColor": "#111111", "clusterBkg": "#f5f5f5", "clusterBorder": "#555555", "edgeLabelBackground": "#ffffff", "background": "#ffffff"}, "themeCSS": "svg { background-color: #ffffff; }"}}%%
 flowchart TD
     subgraph visual["01 · Public visual pipeline"]
         n["Random visual seed n > 1,000,000"]
@@ -138,10 +137,6 @@ flowchart TD
         g --> p
     end
     l -->|public word count only| g
-    classDef gate fill:#ede9fe,stroke:#7950ce,color:#23124a
-    classDef recovery fill:#d9f5ee,stroke:#288773,color:#133c30
-    class l gate
-    class g,p recovery
 ```
 
 *Figure 3. The tree chooses how many words, not which words. The visual seed, orbit, and cut never enter the word generator.*
@@ -150,31 +145,18 @@ $$
 \text{ordered phrases}=L^k,\qquad H=k\log_2 L \tag{3}
 $$
 
-With uniform independent draws and no checksum, $L=2048$ and $k=15$ give 165 bits. This is not a BIP-39 phrase. [6]
+With uniform independent draws and no checksum, $L=2048$ and $k=15$ give 165 bits. This is not a BIP-39 phrase.
 
 ## 5. Proposed desktop app
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryTextColor": "#111111", "primaryBorderColor": "#111111", "lineColor": "#111111", "secondaryColor": "#f1f1f1", "tertiaryColor": "#ffffff", "mainBkg": "#ffffff", "textColor": "#111111", "clusterBkg": "#f5f5f5", "clusterBorder": "#555555", "edgeLabelBackground": "#ffffff", "background": "#ffffff"}, "themeCSS": "svg { background-color: #ffffff; }"}}%%
 flowchart LR
     a["Recovery phrase"] -->|restore access| b["Vault key"]
     b -->|authenticated encryption| d["Encrypted vault"]
     c["Vault data"] -->|plaintext input| d
-    classDef key fill:#ede9fe,stroke:#7950ce,color:#23124a
-    class b key
 ```
 
-*Figure 4. Recovery does not require the tree. The vault key, not the Collatz graph, protects the data.* [7]
+*Figure 4. Recovery does not require the tree. The vault key, not the Collatz graph, protects the data.*
 
 **Design only.** Prototype with dummy words. On a failed trace or insufficient leaves, retry within a fixed budget or use a known visual fixture. Do not block recovery on the trace.
-
-## References
-
-1. [Lagarias, The 3x + 1 Problem: An Overview](https://arxiv.org/abs/2111.02635).
-2. [Tao, Almost all orbits of the Collatz map attain almost bounded values](https://arxiv.org/abs/1909.03562).
-3. [Applegate and Lagarias, On the Distribution of 3x + 1 Trees](https://websites.umich.edu/lagarias/doc/3x%2B1trees.pdf). Uses the shortcut map.
-4. [Rozier, Parity sequences of the 3x + 1 map](https://arxiv.org/abs/1805.00133).
-5. [Laarhoven and de Weger, The Collatz conjecture and De Bruijn graphs](https://arxiv.org/abs/1209.3495).
-6. [BIP-39: Mnemonic code for generating deterministic keys](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki).
-7. [NIST SP 800-38D: Galois/Counter Mode](https://csrc.nist.gov/pubs/sp/800/38/d/final).
-
-Research notes and source papers remain local.
