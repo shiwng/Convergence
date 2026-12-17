@@ -9,7 +9,7 @@
 
 ---
 
-## 1. Definitions
+## 1. Collatz map and stopping time
 
 $$
 C(n)=\begin{cases}
@@ -18,17 +18,22 @@ n/2 & n\ \mathrm{even},\\
 \end{cases}\qquad x_i=C^i(n) \tag{1}
 $$
 
-| Object | Definition |
-| :--- | :--- |
-| Orbit | The ordered values $x_0,x_1,\ldots$, with $x_0=n$. |
-| Total stopping time $\tau$ | The first index $i$ with $x_i=1$, if it exists. |
-| Peak | The largest value through the first hit of 1. |
-| Cut $W_{k,w}(n)$ | The $w$ consecutive values starting at offset $k$. |
-| Reverse edge | A line from $y$ to a positive predecessor $z$ with $C(z)=y$. |
+At each step, halve an even value or triple an odd value and add one. Start with $x_0=n$. The **total stopping time** is the first step that reaches 1:
 
-All positive values remain positive. If iteration continues through 1, it cycles $1\to4\to2\to1$. Universal arrival at 1 is open. [1, 2]
+$$
+\tau(n)=\inf\{i\ge 0:C^i(n)=1\},\qquad
+P(n)=\max_{0\le i\le \tau(n)} C^i(n)
+$$
 
-## 2. Worked example
+Here $\inf\varnothing=+\infty$, and the peak $P(n)$ is defined for finite $\tau(n)$. The Collatz conjecture says $\tau(n)<\infty$ for every positive integer $n$. Positive paths never hit zero; beyond the first hit of 1, the orbit cycles $1\to4\to2\to1$. [1, 2]
+
+## 2. Orbit cuts and reverse trees
+
+$$
+W_{k,w}(n)=\big(C^k(n),\,C^{k+1}(n),\,\ldots,\,C^{k+w-1}(n)\big)
+$$
+
+An orbit cut takes $w$ consecutive values at offset $k$. For example:
 
 $$
 24\to12\to6\to3\to10\to5\to\boxed{16}\to8\to4\to2\to1
@@ -46,9 +51,34 @@ The cut $W_{6,3}(24)=(16,8,4)$ is the same as $W_{0,3}(16)$. Once two paths meet
 
 *Figure 1. A two-level reverse tree rooted at 16. Read edges upward to follow the forward rule. This small figure illustrates the math, not a valid recovery layout.*
 
-Every reverse node $y$ has predecessor $2y$. It also has predecessor $(y-1)/3$ when $y\equiv4\pmod6$. The app counts one displayed terminal leaf as one branch. It excludes revisits and bounds the expansion. [3]
+$$
+C^{-1}(\{y\})=
+\begin{cases}
+\{2y,\,(y-1)/3\}, & y\equiv4\pmod6,\\
+\{2y\}, & \text{otherwise}.
+\end{cases}
+$$
 
-## 3. Results
+The even predecessor always exists. The odd predecessor exists only in the first case. The proposed app bounds the expansion, excludes revisits, and counts terminal leaves rather than edges. [3]
+
+## 3. Orbit variance and collisions
+
+$$
+\bar{x}=\frac{1}{w}\sum_{i=0}^{w-1}x_i,\qquad
+V=\frac{1}{w}\sum_{i=0}^{w-1}(x_i-\bar{x})^2 \tag{2}
+$$
+
+The population variance measures the spread of the values in a window. It does not retain their order or uniquely identify the window.
+
+**Worked collision.** For $(16,8,4,2,1)$, the sum is 31 and the sum of squares is 341. For $(20,10,5,16,8)$, the corresponding totals are 59 and 845. The windows are different, but:
+
+$$
+\frac{341}{5}-\left(\frac{31}{5}\right)^2
+=\frac{845}{5}-\left(\frac{59}{5}\right)^2
+=\frac{744}{25}.
+$$
+
+**Five-digit sample.** The only first-five variance collision in this sample is between 10,378 and 12,176.
 
 **Method.** Enumerate starts from 10,000 through 99,999. Use the ordinary map except for the parity row, which uses the shortcut map $T$: halve even inputs and send odd inputs to $(3n+1)/2$. For fixed-offset features, continue through the cycle if needed. A repeated bucket counts every seed with a feature shared by another seed.
 
@@ -58,12 +88,6 @@ Every reverse node $y$ has predecessor $2y$. It also has predecessor $(y-1)/3$ w
 | Exact variance of the first five values | 89,999 | 2 |
 | Pair: total stopping time and peak | 78,748 | 17,222 |
 | First 16 shortcut parity bits | 65,536 | 48,928 |
-
-$$
-V=\frac{1}{w}\sum_{i=0}^{w-1}(x_i-\bar{x})^2 \tag{2}
-$$
-
-**Exact collision.** The windows $(16,8,4,2,1)$ and $(20,10,5,16,8)$ both have $V=744/25$. Within the five-digit sample, the only pair is 10,378 and 12,176.
 
 <details>
 <summary>Proof notes: parity, variance, and collision growth</summary>
@@ -78,7 +102,7 @@ Comparing different words gives quadratic Diophantine equations. A spacing argum
 
 *Table 1 is a finite experiment. Near-uniqueness early in an orbit is not evidence of secrecy.*
 
-## 4. Proposed recovery protocol
+## 4. Recovery phrase entropy
 
 ~~~text
 Visual seed > 1,000,000
@@ -103,7 +127,7 @@ $$
 
 Here $L$ is the list size and $k$ is the public word count. This assumes uniform independent draws, no checksum constraints, and no leaked words. Fifteen draws from 2,048 words give 165 bits under those assumptions. This uses the wallet principle of encoding randomness in words, not a Bitcoin recovery format or a claim that the vault cannot be compromised.
 
-## 5. App scope
+## 5. Proposed desktop app
 
 The planned downloadable app will show the tree beside a numbered, keyboard-accessible word view. Prototype with dummy words first. Test phrase-only restore, failed traces, and the count-only boundary before handling real credentials. Passkeys and origin-checked autofill are later work. No app or audited vault is available yet.
 
